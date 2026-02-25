@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub Repo Summarizer — Project Explainer</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #161b22;
+    --bg3: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #79c0ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --orange: #f0883e;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --teal: #39d353;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --nav-width: 220px;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ── NAV ── */
+  #sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    width: var(--nav-width);
+    height: 100vh;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    z-index: 100;
+    padding: 24px 0;
+    transition: transform 0.3s;
+  }
+  #sidebar .logo {
+    padding: 0 16px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  #sidebar .logo span {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  #sidebar .logo p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  #sidebar nav a {
+    display: block;
+    padding: 7px 16px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  #sidebar nav a:hover, #sidebar nav a.active {
+    color: var(--text);
+    border-left-color: var(--accent);
+    background: rgba(88,166,255,0.06);
+  }
+  #sidebar nav a .num {
+    color: var(--accent);
+    font-size: 11px;
+    margin-right: 6px;
+    font-family: var(--mono);
+  }
+
+  /* ── HAMBURGER ── */
+  #hamburger {
+    display: none;
+    position: fixed;
+    top: 12px; left: 12px;
+    z-index: 200;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  /* ── MAIN ── */
+  #main {
+    margin-left: var(--nav-width);
+    padding: 60px 48px;
+    max-width: 960px;
+  }
+
+  /* ── SECTIONS ── */
+  section {
+    margin-bottom: 80px;
+    scroll-margin-top: 40px;
+  }
+  section h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  section h2 .section-num {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 14px;
+    margin-right: 10px;
+  }
+  section h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent2);
+    margin: 24px 0 12px;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+
+  /* ── HERO ── */
+  #hero {
+    padding: 40px 0 60px;
+    margin-bottom: 60px;
+    border-bottom: 1px solid var(--border);
+  }
+  #hero h1 {
+    font-size: 36px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+  #hero .tagline {
+    font-size: 18px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+  .badge.python { color: #4b9edd; border-color: #4b9edd; background: rgba(75,158,221,0.1); }
+  .badge.fastapi { color: #05998b; border-color: #05998b; background: rgba(5,153,139,0.1); }
+  .badge.github { color: var(--text); border-color: var(--border); background: rgba(255,255,255,0.05); }
+  .badge.llm { color: var(--purple); border-color: var(--purple); background: rgba(188,140,255,0.1); }
+  .badge.httpx { color: var(--orange); border-color: var(--orange); background: rgba(240,136,62,0.1); }
+
+  /* ── CODE ── */
+  code {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--bg3);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent2);
+  }
+  pre {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    margin: 16px 0;
+  }
+  pre .kw { color: var(--purple); }
+  pre .str { color: var(--green); }
+  pre .num { color: var(--orange); }
+  pre .cmt { color: var(--muted); }
+  pre .fn { color: var(--accent); }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin: 16px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    background: var(--bg3);
+    color: var(--muted);
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 11px;
+  }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:hover td { background: rgba(88,166,255,0.04); }
+  td code { font-size: 12px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 12px 0;
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .mini-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    font-size: 13px;
+  }
+  .mini-card .label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .mini-card .value {
+    font-family: var(--mono);
+    color: var(--accent2);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* ── PIPELINE STEPS ── */
+  .pipeline {
+    position: relative;
+    margin: 24px 0;
+  }
+  .pipeline-step {
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .pipeline-step .step-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    user-select: none;
+  }
+  .pipeline-step .step-header:hover {
+    border-color: var(--accent);
+    background: rgba(88,166,255,0.05);
+  }
+  .pipeline-step.open .step-header {
+    border-color: var(--accent);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background: rgba(88,166,255,0.08);
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 800;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: var(--mono);
+  }
+  .step-title { font-weight: 600; font-size: 15px; flex: 1; }
+  .step-file { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .step-arrow {
+    color: var(--muted);
+    font-size: 12px;
+    transition: transform 0.2s;
+  }
+  .pipeline-step.open .step-arrow { transform: rotate(180deg); }
+  .step-detail {
+    display: none;
+    background: var(--bg3);
+    border: 1px solid var(--accent);
+    border-top: none;
+    border-bottom-left-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
+    padding: 16px 20px;
+  }
+  .pipeline-step.open .step-detail { display: block; }
+  .step-connector {
+    width: 2px;
+    height: 16px;
+    background: var(--border);
+    margin-left: 27px;
+  }
+  .step-connector.error {
+    background: var(--red);
+    height: 8px;
+  }
+  .error-arrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 16px;
+    margin-bottom: 8px;
+  }
+  .error-pill {
+    background: rgba(248,81,73,0.15);
+    border: 1px solid var(--red);
+    color: var(--red);
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .flow-in, .flow-out {
+    font-size: 13px;
+    margin: 6px 0;
+  }
+  .flow-in::before { content: "IN → "; color: var(--green); font-family: var(--mono); font-size: 11px; }
+  .flow-out::before { content: "OUT → "; color: var(--accent); font-family: var(--mono); font-size: 11px; }
+
+  /* ── WATERFALL ── */
+  .waterfall { margin: 24px 0; }
+  .wf-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .wf-label {
+    width: 130px;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .wf-bar-wrap {
+    flex: 1;
+    background: var(--bg3);
+    border-radius: 4px;
+    height: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .wf-bar {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--mono);
+    color: var(--bg);
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0;
+    white-space: nowrap;
+    cursor: help;
+    position: relative;
+  }
+  .wf-bar::after {
+    content: attr(data-formula);
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: var(--text);
+    white-space: nowrap;
+    z-index: 10;
+    display: none;
+    pointer-events: none;
+  }
+  .wf-bar:hover::after { display: block; }
+  .wf-tokens {
+    width: 70px;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  /* ── SCORE CALCULATOR ── */
+  .calc-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 20px 0;
+  }
+  .calc-input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .calc-input-row input, .calc-input-row select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .calc-input-row input { flex: 1; min-width: 200px; }
+  .calc-input-row input:focus, .calc-input-row select:focus {
+    border-color: var(--accent);
+  }
+  .calc-input-row select { background: var(--bg3); }
+  .calc-btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--radius);
+    padding: 8px 20px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 14px;
+    transition: opacity 0.2s;
+  }
+  .calc-btn:hover { opacity: 0.85; }
+  #calc-result {
+    display: none;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .score-big {
+    font-size: 48px;
+    font-weight: 800;
+    font-family: var(--mono);
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+  .score-breakdown { font-size: 13px; color: var(--muted); }
+  .score-breakdown .row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--border); }
+  .score-breakdown .row:last-child { border-bottom: none; }
+  .score-breakdown .pos { color: var(--green); }
+  .score-breakdown .neg { color: var(--red); }
+
+  /* ── SCORING TABLE ── */
+  .p0 td:first-child { border-left: 3px solid var(--gold); }
+  .p1 td:first-child { border-left: 3px solid var(--silver); }
+  .p2 td:first-child { border-left: 3px solid var(--accent); }
+  .p3 td:first-child { border-left: 3px solid var(--teal); }
+  .p4 td:first-child { border-left: 3px solid var(--green); }
+  .p5 td:first-child { border-left: 3px solid var(--muted); }
+  .score-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .sc-100 { background: rgba(255,215,0,0.2); color: var(--gold); }
+  .sc-90 { background: rgba(192,192,192,0.2); color: var(--silver); }
+  .sc-85 { background: rgba(88,166,255,0.2); color: var(--accent); }
+  .sc-80 { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .sc-75 { background: rgba(57,211,83,0.15); color: var(--teal); }
+  .sc-70 { background: rgba(57,211,83,0.12); color: var(--teal); }
+  .sc-65 { background: rgba(63,185,80,0.15); color: var(--green); }
+  .sc-55 { background: rgba(63,185,80,0.1); color: var(--green); }
+  .sc-45 { background: rgba(139,148,158,0.2); color: var(--muted); }
+  .sc-25 { background: rgba(139,148,158,0.1); color: var(--muted); }
+  .sc-20 { background: rgba(139,148,158,0.08); color: var(--muted); }
+  .sc-10 { background: rgba(139,148,158,0.05); color: #555; }
+
+  /* ── FORMULA BOX ── */
+  .formula-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--purple);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 13px;
+    margin: 16px 0;
+    line-height: 2;
+  }
+  .formula-box .comment { color: var(--muted); }
+  .formula-box .op { color: var(--orange); }
+  .formula-box .var { color: var(--accent2); }
+  .formula-box .lit { color: var(--green); }
+  .formula-box .floor { color: var(--purple); }
+
+  /* ── ACCORDION ── */
+  .accordion { margin: 16px 0; }
+  .acc-item { margin-bottom: 6px; }
+  .acc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.2s;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .acc-header:hover { border-color: var(--accent); }
+  .acc-item.open .acc-header {
+    border-color: var(--accent);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .acc-icon { transition: transform 0.2s; font-size: 12px; color: var(--muted); }
+  .acc-item.open .acc-icon { transform: rotate(180deg); }
+  .acc-body {
+    display: none;
+    background: var(--bg3);
+    border: 1px solid var(--accent);
+    border-top: none;
+    border-bottom-left-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
+    padding: 16px;
+  }
+  .acc-item.open .acc-body { display: block; }
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tag {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  /* ── SVG ARCH ── */
+  .arch-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    overflow-x: auto;
+    margin: 20px 0;
+  }
+  .arch-wrap svg { display: block; margin: auto; }
+  .module-box {
+    fill: var(--bg3);
+    stroke: var(--border);
+    stroke-width: 1.5;
+    rx: 6;
+    ry: 6;
+    cursor: pointer;
+    transition: fill 0.2s;
+  }
+  .module-box:hover { fill: rgba(88,166,255,0.15) !important; stroke: var(--accent); }
+  .module-label { fill: var(--text); font-family: var(--mono); font-size: 13px; pointer-events: none; }
+  .module-sublabel { fill: var(--muted); font-family: var(--mono); font-size: 10px; pointer-events: none; }
+  .arch-arrow { stroke: var(--border); stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  .arch-group-label { fill: var(--accent); font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ── ERROR TREE ── */
+  .error-tree {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    line-height: 2;
+  }
+  .et-root { color: var(--muted); }
+  .et-node { color: var(--text); }
+  .et-400 { color: var(--yellow); }
+  .et-404 { color: var(--orange); }
+  .et-429 { color: var(--red); }
+  .et-502 { color: var(--purple); }
+  .et-500 { color: var(--red); }
+  .et-504 { color: var(--accent); }
+
+  /* ── RETRY DIAGRAM ── */
+  .retry-diagram {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 20px 0;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .retry-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .retry-box {
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .retry-box.try { background: rgba(88,166,255,0.15); border: 1px solid var(--accent); color: var(--accent); }
+  .retry-box.fail { background: rgba(248,81,73,0.15); border: 1px solid var(--red); color: var(--red); }
+  .retry-box.wait { background: rgba(210,153,34,0.15); border: 1px solid var(--yellow); color: var(--yellow); }
+  .retry-box.raise { background: rgba(248,81,73,0.2); border: 2px solid var(--red); color: var(--red); font-size: 13px; }
+  .retry-arrow { color: var(--muted); font-size: 18px; padding: 0 4px; align-self: center; margin-top: -18px; }
+  .retry-label { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+
+  /* ── PARSE CASCADE ── */
+  .parse-cascade {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 20px 0;
+    align-items: flex-start;
+  }
+  .pc-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  .pc-box {
+    padding: 8px 16px;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .pc-box.input { border-color: var(--muted); color: var(--muted); background: var(--bg3); }
+  .pc-box.strategy { border-color: var(--accent); color: var(--accent); background: rgba(88,166,255,0.1); }
+  .pc-box.ok { border-color: var(--green); color: var(--green); background: rgba(63,185,80,0.1); }
+  .pc-box.fail { border-color: var(--red); color: var(--red); background: rgba(248,81,73,0.1); }
+  .pc-box.retry { border-color: var(--yellow); color: var(--yellow); background: rgba(210,153,34,0.1); }
+  .pc-box.raise { border-color: var(--red); color: var(--red); background: rgba(248,81,73,0.15); font-weight: 700; }
+  .pc-down { color: var(--muted); padding: 0 8px; font-size: 18px; line-height: 1.5; }
+  .pc-right { color: var(--green); padding: 0 8px; font-size: 16px; align-self: center; }
+  .pc-fail-label { font-size: 10px; color: var(--red); font-family: var(--mono); padding: 0 4px; align-self: center; }
+  .pc-connector { width: 2px; height: 20px; background: var(--border); margin-left: 16px; }
+
+  /* ── DIR TREE ── */
+  .dir-tree {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 2;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+  }
+  .dt-dir { color: var(--accent2); }
+  .dt-file { color: var(--text); }
+  .dt-desc { color: var(--muted); font-size: 11px; margin-left: 8px; }
+  .dt-indent { color: var(--border); }
+
+  /* ── API TABLE ── */
+  .method-get { color: var(--green); font-weight: 700; font-family: var(--mono); }
+  .method-post { color: var(--yellow); font-weight: 700; font-family: var(--mono); }
+
+  /* ── CONFIG TABLE FILTER ── */
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  #config-filter {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+  }
+  #config-filter:focus { border-color: var(--accent); }
+
+  /* ── TOOLTIP ── */
+  .tooltip-trigger { position: relative; cursor: help; }
+  .tooltip-text {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text);
+    white-space: nowrap;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    font-family: var(--sans);
+  }
+  .tooltip-trigger:hover .tooltip-text { opacity: 1; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 800px) {
+    #sidebar { transform: translateX(-100%); }
+    #sidebar.open { transform: translateX(0); }
+    #hamburger { display: block; }
+    #main { margin-left: 0; padding: 20px 20px 20px; padding-top: 60px; }
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeIn 0.3s ease both; }
+</style>
+</head>
+<body>
+
+<!-- Hamburger -->
+<button id="hamburger" onclick="toggleSidebar()" aria-label="Toggle navigation">☰</button>
+
+<!-- Sidebar -->
+<div id="sidebar">
+  <div class="logo">
+    <span>Repo Summarizer</span>
+    <p>Project Explainer</p>
+  </div>
+  <nav>
+    <a href="#hero"><span class="num">00</span>Overview</a>
+    <a href="#architecture"><span class="num">01</span>Architecture</a>
+    <a href="#pipeline"><span class="num">02</span>Request Pipeline</a>
+    <a href="#waterfall"><span class="num">03</span>Token Waterfall</a>
+    <a href="#scoring"><span class="num">04</span>File Scoring</a>
+    <a href="#filters"><span class="num">05</span>Filter Rules</a>
+    <a href="#github-client"><span class="num">06</span>GitHub Client</a>
+    <a href="#llm-parsing"><span class="num">07</span>LLM Parsing</a>
+    <a href="#config"><span class="num">08</span>Configuration</a>
+    <a href="#directory"><span class="num">09</span>Directory Structure</a>
+  </nav>
+</div>
+
+<!-- Main Content -->
+<div id="main">
+
+  <!-- HERO -->
+  <section id="hero">
+    <h1>GitHub Repo Summarizer</h1>
+    <p class="tagline">A FastAPI service that reads any GitHub repository and returns a structured AI-generated summary — no cloning, no disk I/O.</p>
+    <div class="badges">
+      <span class="badge python">🐍 Python 3.12</span>
+      <span class="badge fastapi">⚡ FastAPI</span>
+      <span class="badge httpx">🔗 httpx (async)</span>
+      <span class="badge github">🐙 GitHub REST API</span>
+      <span class="badge llm">🤖 OpenAI-compatible LLM</span>
+    </div>
+    <div style="margin-top:24px; padding:14px 18px; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); font-family:var(--mono); font-size:14px;">
+      <span style="color:var(--green)">POST</span> <span style="color:var(--accent)">/summarize</span>
+      <span style="color:var(--muted)">  →  { summary, technologies, structure }</span>
+    </div>
+  </section>
+
+  <!-- 1. ARCHITECTURE -->
+  <section id="architecture">
+    <h2><span class="section-num">01</span>Architecture Overview</h2>
+    <p class="subtitle">Module hierarchy — hover any box for a description.</p>
+    <div class="arch-wrap">
+      <svg width="860" height="420" viewBox="0 0 860 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#30363d"/>
+          </marker>
+          <marker id="arrowhead-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#58a6ff"/>
+          </marker>
+        </defs>
+
+        <!-- main.py -->
+        <g class="tooltip-trigger" onclick="showModuleInfo('main')">
+          <rect class="module-box" x="340" y="20" width="160" height="56" rx="8" ry="8" fill="#1c2128" stroke="#58a6ff" stroke-width="2"/>
+          <text class="module-label" x="420" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="#e6edf3">main.py</text>
+          <text class="module-sublabel" x="420" y="64" text-anchor="middle" fill="#8b949e">FastAPI app · POST /summarize</text>
+          <title>main.py — FastAPI application entry point. Defines POST /summarize endpoint, error handlers, and a 60-second request timeout wrapper. Orchestrates all components.</title>
+        </g>
+
+        <!-- Arrows from main.py -->
+        <line x1="420" y1="76" x2="420" y2="100" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arrowhead-accent)"/>
+        <line x1="340" y1="48" x2="200" y2="48" stroke="#30363d" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <line x1="500" y1="48" x2="640" y2="48" stroke="#30363d" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+        <!-- config.py -->
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="50" y="20" width="140" height="56" rx="6" ry="6" fill="#1c2128" stroke="#30363d" stroke-width="1.5"/>
+          <text class="module-label" x="120" y="46" text-anchor="middle" font-size="13" fill="#e6edf3">config.py</text>
+          <text class="module-sublabel" x="120" y="62" text-anchor="middle" fill="#8b949e">pydantic-settings</text>
+          <title>config.py — All environment variables via pydantic-settings. effective_api_key and effective_base_url computed properties resolve Nebius vs OpenAI keys automatically.</title>
+        </g>
+
+        <!-- models.py -->
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="650" y="20" width="150" height="56" rx="6" ry="6" fill="#1c2128" stroke="#30363d" stroke-width="1.5"/>
+          <text class="module-label" x="725" y="46" text-anchor="middle" font-size="13" fill="#e6edf3">models.py</text>
+          <text class="module-sublabel" x="725" y="62" text-anchor="middle" fill="#8b949e">Pydantic I/O models</text>
+          <title>models.py — SummarizeRequest, SummarizeResponse, ErrorResponse Pydantic models. Also defines custom exception classes: SummarizerError hierarchy.</title>
+        </g>
+
+        <!-- github/ group -->
+        <rect x="20" y="115" width="260" height="180" rx="8" ry="8" fill="none" stroke="#30363d" stroke-dasharray="4,3"/>
+        <text class="arch-group-label" x="30" y="133">github/</text>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="36" y="142" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="90" y="160" text-anchor="middle" font-size="12">url_parser.py</text>
+          <text class="module-sublabel" x="90" y="175" text-anchor="middle">URL validation</text>
+          <title>url_parser.py — Validates GitHub URLs, extracts (owner, repo) pair into a RepoIdentifier dataclass. Raises InvalidURLError on bad input (→ HTTP 400).</title>
+        </g>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="156" y="142" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="210" y="160" text-anchor="middle" font-size="12">client.py</text>
+          <text class="module-sublabel" x="210" y="175" text-anchor="middle">Async HTTP</text>
+          <title>client.py — Async httpx client. Methods: get_repo_metadata, get_tree, get_file_content, fetch_files_parallel (semaphore=5), fetch_selective_tree. Retry logic with exponential backoff.</title>
+        </g>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="96" y="200" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="150" y="218" text-anchor="middle" font-size="12">models.py</text>
+          <text class="module-sublabel" x="150" y="233" text-anchor="middle">TreeEntry · RepoMeta</text>
+          <title>github/models.py — TreeEntry (path, type, size, sha) and RepoMetadata (owner, repo, description, language, topics, stars, size_kb, default_branch) dataclasses.</title>
+        </g>
+
+        <!-- analyzer/ group -->
+        <rect x="300" y="115" width="260" height="220" rx="8" ry="8" fill="none" stroke="#30363d" stroke-dasharray="4,3"/>
+        <text class="arch-group-label" x="310" y="133">analyzer/</text>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="316" y="142" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="370" y="160" text-anchor="middle" font-size="12">filter_rules.py</text>
+          <text class="module-sublabel" x="370" y="175" text-anchor="middle">should_skip()</text>
+          <title>filter_rules.py — Hard exclusion rules. Skips: empty/&gt;100KB files, lock files, OS files, dependency dirs, binary extensions, minified files, .generated. patterns.</title>
+        </g>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="436" y="142" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="490" y="160" text-anchor="middle" font-size="12">file_scorer.py</text>
+          <text class="module-sublabel" x="490" y="175" text-anchor="middle">score_file() 0–100</text>
+          <title>file_scorer.py — Scores each file 0–100 based on category (README=100, manifest=90, entry=80...), depth (-3/level), size (-1/KB over 10KB, cap -20), language bonus (+5).</title>
+        </g>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="316" y="202" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="370" y="220" text-anchor="middle" font-size="12">tree_renderer.py</text>
+          <text class="module-sublabel" x="370" y="235" text-anchor="middle">render_tree()</text>
+          <title>tree_renderer.py — Renders file tree entries as a human-readable string with depth collapsing and count summaries for large directories.</title>
+        </g>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="436" y="202" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="490" y="220" text-anchor="middle" font-size="12">context_builder.py</text>
+          <text class="module-sublabel" x="490" y="235" text-anchor="middle">Adaptive waterfall</text>
+          <title>context_builder.py — Assembles LLM context in phases: 1a metadata → 1b tree → 1c README → 1d manifest → 2 scored files. Token budget: 12,000 tokens (len//4 estimate).</title>
+        </g>
+
+        <!-- llm/ group -->
+        <rect x="580" y="115" width="260" height="180" rx="8" ry="8" fill="none" stroke="#30363d" stroke-dasharray="4,3"/>
+        <text class="arch-group-label" x="590" y="133">llm/</text>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="596" y="142" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="650" y="160" text-anchor="middle" font-size="12">client.py</text>
+          <text class="module-sublabel" x="650" y="175" text-anchor="middle">generate_summary()</text>
+          <title>llm/client.py — Posts to OpenAI-compatible /chat/completions. Multi-strategy JSON parsing (direct → strip fences → regex extract). Retries once with explicit JSON instruction on parse failure.</title>
+        </g>
+        <g class="tooltip-trigger">
+          <rect class="module-box" x="716" y="142" width="108" height="44" rx="6" ry="6" fill="#1c2128"/>
+          <text class="module-label" x="770" y="160" text-anchor="middle" font-size="12">prompts.py</text>
+          <text class="module-sublabel" x="770" y="175" text-anchor="middle">SYSTEM_PROMPT</text>
+          <title>prompts.py — SYSTEM_PROMPT (strict JSON schema instruction), build_user_prompt() template, RETRY_MESSAGE for fallback JSON instruction.</title>
+        </g>
+
+        <!-- Connection arrows from main down to groups -->
+        <line x1="280" y1="48" x2="310" y2="48" stroke="#30363d" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="150" y1="76" x2="150" y2="142" stroke="#30363d" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <line x1="420" y1="76" x2="420" y2="142" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arrowhead-accent)"/>
+        <line x1="700" y1="76" x2="700" y2="142" stroke="#30363d" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+        <!-- Internal arrows in analyzer/ -->
+        <line x1="370" y1="186" x2="370" y2="202" stroke="#30363d" stroke-width="1.2" marker-end="url(#arrowhead)"/>
+        <line x1="490" y1="186" x2="490" y2="202" stroke="#30363d" stroke-width="1.2" marker-end="url(#arrowhead)"/>
+        <line x1="424" y1="224" x2="436" y2="224" stroke="#30363d" stroke-width="1.2" marker-end="url(#arrowhead)"/>
+
+        <!-- legend -->
+        <line x1="30" y1="390" x2="60" y2="390" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowhead-accent)"/>
+        <text x="68" y="394" font-size="11" fill="#8b949e" font-family="monospace">primary data flow</text>
+        <line x1="200" y1="390" x2="230" y2="390" stroke="#30363d" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <text x="238" y="394" font-size="11" fill="#8b949e" font-family="monospace">secondary dependency</text>
+      </svg>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:8px;">Click or hover any module box for a description.</p>
+  </section>
+
+  <!-- 2. PIPELINE -->
+  <section id="pipeline">
+    <h2><span class="section-num">02</span>Request Pipeline</h2>
+    <p class="subtitle">Click each step to expand details — input, output, file responsible, and error paths.</p>
+    <div class="pipeline">
+
+      <div class="pipeline-step" id="step-0">
+        <div class="step-header" onclick="toggleStep('step-0')">
+          <div class="step-num">0</div>
+          <div>
+            <div class="step-title">POST /summarize — Request In</div>
+            <div class="step-file">app/main.py · asyncio.wait_for(..., timeout=60)</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-detail">
+          <p class="flow-in">JSON body <code>{ "repo_url": "https://github.com/owner/repo" }</code></p>
+          <p class="flow-out">Validated <code>SummarizeRequest</code> Pydantic model</p>
+          <p style="margin-top:10px;font-size:13px;color:var(--muted)">The entire request is wrapped in <code>asyncio.wait_for(timeout=60)</code>. A <code>TimeoutError</code> returns HTTP 504.</p>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+
+      <div class="pipeline-step" id="step-1">
+        <div class="step-header" onclick="toggleStep('step-1')">
+          <div class="step-num">1</div>
+          <div>
+            <div class="step-title">URL Validation &amp; Parse</div>
+            <div class="step-file">app/github/url_parser.py · parse_github_url()</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-detail">
+          <p class="flow-in">Raw URL string from request body</p>
+          <p class="flow-out"><code>RepoIdentifier(owner="...", repo="...")</code></p>
+          <p style="margin-top:10px;font-size:13px;color:var(--muted)">Validates that the URL is a valid <code>github.com</code> URL with exactly two path segments (owner/repo). Strips trailing <code>.git</code>, ignores query strings and fragments.</p>
+          <div class="error-arrow"><span style="color:var(--red);font-size:16px;">→</span><span class="error-pill">InvalidURLError → HTTP 400</span></div>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+
+      <div class="pipeline-step" id="step-2">
+        <div class="step-header" onclick="toggleStep('step-2')">
+          <div class="step-num">2</div>
+          <div>
+            <div class="step-title">GitHub Metadata Fetch</div>
+            <div class="step-file">app/github/client.py · get_repo_metadata()</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-detail">
+          <p class="flow-in"><code>owner</code>, <code>repo</code> strings</p>
+          <p class="flow-out"><code>RepoMetadata</code> — description, language, topics, stars, default_branch, size_kb</p>
+          <p style="margin-top:10px;font-size:13px;color:var(--muted)"><strong>API call:</strong> <code>GET /repos/{owner}/{repo}</code><br>Uses <code>default_branch</code> from response for all subsequent tree/file fetches.</p>
+          <div class="error-arrow"><span style="color:var(--red);font-size:16px;">→</span><span class="error-pill">RepoNotFoundError → HTTP 404</span></div>
+          <div class="error-arrow"><span style="color:var(--red);font-size:16px;">→</span><span class="error-pill">RateLimitError → HTTP 429</span></div>
+          <div class="error-arrow"><span style="color:var(--red);font-size:16px;">→</span><span class="error-pill">GitHubAPIError → HTTP 502</span></div>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+
+      <div class="pipeline-step" id="step-3">
+        <div class="step-header" onclick="toggleStep('step-3')">
+          <div class="step-num">3</div>
+          <div>
+            <div class="step-title">File Tree Fetch</div>
+            <div class="step-file">app/github/client.py · get_tree() / fetch_selective_tree()</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-detail">
+          <p class="flow-in"><code>owner</code>, <code>repo</code>, <code>branch</code></p>
+          <p class="flow-out"><code>list[TreeEntry]</code> — all paths, types, sizes, SHAs</p>
+          <p style="margin-top:10px;font-size:13px;color:var(--muted)"><strong>API call:</strong> <code>GET /repos/{owner}/{repo}/git/trees/{branch}?recursive=1</code></p>
+          <p style="margin-top:8px;font-size:13px;"><strong style="color:var(--yellow)">Large repo fallback:</strong> If GitHub returns <code>truncated: true</code> (repo has &gt;100K files), falls back to <code>fetch_selective_tree()</code> which fetches root tree only, then expands key directories: <code>src/, lib/, app/, pkg/, cmd/, internal/, core/, packages/, apps/, source/</code></p>
+          <div class="error-arrow" style="margin-top:8px;"><span style="color:var(--red);font-size:16px;">→</span><span class="error-pill">GitHubAPIError → HTTP 502</span></div>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+
+      <div class="pipeline-step" id="step-4">
+        <div class="step-header" onclick="toggleStep('step-4')">
+          <div class="step-num">4</div>
+          <div>
+            <div class="step-title">Hard Filter</div>
+            <div class="step-file">app/analyzer/filter_rules.py · should_skip()</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-detail">
+          <p class="flow-in"><code>list[TreeEntry]</code> — raw tree (thousands of entries)</p>
+          <p class="flow-out"><code>list[TreeEntry]</code> — only files worth analysing</p>
+          <p style="margin-top:10px;font-size:13px;color:var(--muted)">Removes: empty files (size=0), files &gt;100KB, lock files, OS noise, dependency dirs (node_modules, .venv, dist…), binary/image/font/media extensions, minified suffixes (.min.js), generated patterns. Applied before any network calls to avoid fetching useless content.</p>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+
+      <div class="pipeline-step" id="step-5">
+        <div class="step-header" onclick="toggleStep('step-5')">
+          <div class="step-num">5</div>
+          <div>
+            <div class="step-title">Context Assembly (Waterfall)</div>
+            <div class="step-file">app/analyzer/context_builder.py · build_context()</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-detail">
+          <p class="flow-in">Filtered <code>TreeEntry</code> list + <code>RepoMetadata</code> + <code>GitHubClient</code></p>
+          <p class="flow-out">Single context string (~12,000 tokens max) for LLM</p>
+          <p style="margin-top:10px;font-size:13px;"><strong>4 phases in order:</strong></p>
+          <ol style="margin:8px 0 8px 20px;font-size:13px;color:var(--muted);line-height:2;">
+            <li><strong style="color:var(--text)">Phase 1a</strong> — Repo metadata (always included, ~200 tokens)</li>
+            <li><strong style="color:var(--text)">Phase 1b</strong> — Directory tree string, budget: <code>min(2000, remaining × 0.2)</code></li>
+            <li><strong style="color:var(--text)">Phase 1c</strong> — README content, budget: <code>min(4000, remaining × 0.5)</code></li>
+            <li><strong style="color:var(--text)">Phase 1d</strong> — Primary manifest, budget: <code>min(1500, remaining × 0.3)</code></li>
+            <li><strong style="color:var(--text)">Phase 2</strong> — Top-scored files (up to 15), fetched in parallel with semaphore=5</li>
+          </ol>
+          <p style="font-size:12px;color:var(--muted)">Token estimate: <code>len(text) // 4</code>. Post-fetch minification check via <code>is_minified()</code> discards files with &lt;5 lines and any line &gt;500 chars.</p>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+
+      <div class="pipeline-step" id="step-6">
+        <div class="step-header" onclick="toggleStep('step-6')">
+          <div class="step-num">6</div>
+          <div>
+            <div class="step-title">LLM Summarization</div>
+            <div class="step-file">app/llm/client.py · generate_summary()</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-detail">
+          <p class="flow-in">Context string + <code>owner</code>, <code>repo</code> for prompt construction</p>
+          <p class="flow-out">Validated dict <code>{ summary, technologies, structure }</code></p>
+          <p style="margin-top:10px;font-size:13px;color:var(--muted)"><strong>API call:</strong> <code>POST /chat/completions</code> (OpenAI-compatible). Temperature: <code>0.2</code>. Max response tokens: <code>2000</code>. Timeout: <code>45s</code>.</p>
+          <p style="margin-top:8px;font-size:13px;color:var(--muted)">On JSON parse failure, sends a follow-up message with explicit JSON instruction and retries once. Full parse cascade: direct → strip fences → regex extract.</p>
+          <div class="error-arrow" style="margin-top:8px;"><span style="color:var(--red);font-size:16px;">→</span><span class="error-pill">LLMError → HTTP 502</span></div>
+          <div class="error-arrow"><span style="color:var(--red);font-size:16px;">→</span><span class="error-pill">LLMParseError → HTTP 502</span></div>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+
+      <div class="pipeline-step" id="step-7">
+        <div class="step-header" onclick="toggleStep('step-7')">
+          <div class="step-num">7</div>
+          <div>
+            <div class="step-title">Response</div>
+            <div class="step-file">app/models.py · SummarizeResponse</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-detail">
+          <p class="flow-in">Dict with <code>summary</code>, <code>technologies</code>, <code>structure</code></p>
+          <p class="flow-out">HTTP 200 JSON: <code>{ "summary": "...", "technologies": [...], "structure": "..." }</code></p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 3. WATERFALL -->
+  <section id="waterfall">
+    <h2><span class="section-num">03</span>Token Budget Waterfall</h2>
+    <p class="subtitle">How the 12,000-token context budget is consumed phase by phase. Hover bars for formulas. Bars animate on load.</p>
+
+    <div class="waterfall" id="waterfall-bars">
+      <div class="wf-row">
+        <div class="wf-label">Total budget</div>
+        <div class="wf-bar-wrap">
+          <div class="wf-bar" style="background:var(--muted);width:0" data-target="100" data-formula="max_context_tokens = 12,000 (configurable via MAX_CONTEXT_TOKENS env var)">12,000 tokens</div>
+        </div>
+        <div class="wf-tokens">12,000</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-label">1a Metadata</div>
+        <div class="wf-bar-wrap">
+          <div class="wf-bar" style="background:#4b9edd;width:0" data-target="2" data-formula="Fixed: ~200 tokens (owner, repo, description, language, topics, stars, size_kb)">~200</div>
+        </div>
+        <div class="wf-tokens">~200</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-label">1b Tree</div>
+        <div class="wf-bar-wrap">
+          <div class="wf-bar" style="background:#05998b;width:0" data-target="17" data-formula="min(2000, int(remaining × 0.2)) — directory tree string from render_tree()">≤2,000</div>
+        </div>
+        <div class="wf-tokens">≤2,000</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-label">1c README</div>
+        <div class="wf-bar-wrap">
+          <div class="wf-bar" style="background:#bc8cff;width:0" data-target="33" data-formula="min(4000, int(remaining × 0.5)) — README content fetched from GitHub API">≤4,000</div>
+        </div>
+        <div class="wf-tokens">≤4,000</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-label">1d Manifest</div>
+        <div class="wf-bar-wrap">
+          <div class="wf-bar" style="background:#f0883e;width:0" data-target="13" data-formula="min(1500, int(remaining × 0.3)) — primary manifest (pyproject.toml, package.json, etc.)">≤1,500</div>
+        </div>
+        <div class="wf-tokens">≤1,500</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-label">2 Scored files</div>
+        <div class="wf-bar-wrap">
+          <div class="wf-bar" style="background:#3fb950;width:0" data-target="36" data-formula="remaining tokens — filled greedily by top-scored files (up to 15 files, parallel fetch with semaphore=5)">~4,300</div>
+        </div>
+        <div class="wf-tokens">~4,300</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <p style="font-size:13px;color:var(--muted)"><strong style="color:var(--text)">Token estimate formula:</strong> <code>tokens ≈ len(text) // 4</code> (rough but fast — avoids a tokenizer dependency). Each phase subtracts its actual usage from <code>remaining</code>, so later phases adapt to whatever earlier phases actually consumed.</p>
+    </div>
+  </section>
+
+  <!-- 4. FILE SCORING -->
+  <section id="scoring">
+    <h2><span class="section-num">04</span>File Scoring System</h2>
+    <p class="subtitle">Each file that passes filtering gets a 0–100 score. Higher-scored files are fetched first to fill the Phase 2 budget.</p>
+
+    <h3>Score Formula</h3>
+    <div class="formula-box">
+      <span class="var">final_score</span> <span class="op">=</span> <span class="var">base_score</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="op">−</span> (<span class="lit">3</span> <span class="op">×</span> <span class="var">depth_levels</span>) &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← depth penalty (-3 per /)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="op">−</span> (<span class="lit">1</span> per KB over <span class="lit">10KB</span>) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← size penalty, capped at -20</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="op">+</span> <span class="lit">5</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← language bonus (if ext matches repo lang)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="floor">[floor: 5]</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← minimum score is always 5</span><br>
+      <br>
+      <span class="comment">Note: size penalty not applied to base_score ≥ 90 (README/manifests always kept)</span>
+    </div>
+
+    <h3>Priority Tiers</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Priority</th><th>Category</th><th>Examples</th><th>Base Score</th></tr>
+        </thead>
+        <tbody>
+          <tr class="p0"><td><strong>P0</strong></td><td>README</td><td>README.md, README.rst, README.txt</td><td><span class="score-chip sc-100">100</span></td></tr>
+          <tr class="p1"><td><strong>P1</strong></td><td>Package manifests (root)</td><td>pyproject.toml, package.json, Cargo.toml, go.mod, pom.xml, Gemfile…</td><td><span class="score-chip sc-90">90</span></td></tr>
+          <tr class="p1"><td><strong>P1</strong></td><td>Containerization</td><td>Dockerfile, docker-compose.yml</td><td><span class="score-chip sc-85">85</span></td></tr>
+          <tr class="p1"><td><strong>P1</strong></td><td>Monorepo config</td><td>lerna.json, pnpm-workspace.yaml, turbo.json</td><td><span class="score-chip sc-85">85</span></td></tr>
+          <tr class="p2"><td><strong>P2</strong></td><td>Sub-package manifests</td><td>package.json inside packages/ or apps/</td><td><span class="score-chip sc-80">80</span></td></tr>
+          <tr class="p2"><td><strong>P2</strong></td><td>Entry points</td><td>main.py, app.py, index.ts, main.go, lib.rs, manage.py…</td><td><span class="score-chip sc-80">80</span></td></tr>
+          <tr class="p2"><td><strong>P2</strong></td><td>CI/CD configs</td><td>.github/workflows/*.yml, .gitlab-ci.yml, Jenkinsfile</td><td><span class="score-chip sc-75">75</span></td></tr>
+          <tr class="p2"><td><strong>P2</strong></td><td>Build/tooling config</td><td>tsconfig.json, Makefile, webpack.config.js, vite.config.ts…</td><td><span class="score-chip sc-70">70</span></td></tr>
+          <tr class="p3"><td><strong>P3</strong></td><td>Project docs</td><td>CONTRIBUTING.md, CHANGELOG.md, ARCHITECTURE.md, API.md</td><td><span class="score-chip sc-65">65</span></td></tr>
+          <tr class="p3"><td><strong>P3</strong></td><td>Config examples</td><td>.env.example, .env.sample, settings.py in config/</td><td><span class="score-chip sc-65">65</span></td></tr>
+          <tr class="p4"><td><strong>P4</strong></td><td>Source in core dirs</td><td>*.py/.ts/.go/.rs in src/, lib/, app/, pkg/, cmd/, internal/, core/</td><td><span class="score-chip sc-55">55</span></td></tr>
+          <tr class="p4"><td><strong>P4</strong></td><td>Other source files</td><td>Any recognized code extension elsewhere</td><td><span class="score-chip sc-45">45</span></td></tr>
+          <tr class="p5"><td><strong>P5</strong></td><td>Tests</td><td>test_*.py, *_test.go, *.spec.ts, files in tests/ or __tests__/</td><td><span class="score-chip sc-25">25</span></td></tr>
+          <tr class="p5"><td><strong>P5</strong></td><td>Misc config</td><td>*.toml, *.yaml, *.json, *.xml, *.ini, *.cfg (not manifests)</td><td><span class="score-chip sc-20">20</span></td></tr>
+          <tr class="p5"><td><strong>P6</strong></td><td>Everything else</td><td>Unrecognized file types</td><td><span class="score-chip sc-10">10</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Interactive Score Calculator</h3>
+    <div class="calc-wrap">
+      <div class="calc-input-row">
+        <input type="text" id="calc-path" placeholder="e.g.  src/api/routes.py" value="src/api/routes.py" oninput="calcScore()"/>
+        <input type="number" id="calc-size" placeholder="size (bytes)" value="8000" min="0" oninput="calcScore()" style="width:140px;flex:none"/>
+        <select id="calc-lang" onchange="calcScore()">
+          <option value="">No language bonus</option>
+          <option value="Python" selected>Python</option>
+          <option value="TypeScript">TypeScript</option>
+          <option value="JavaScript">JavaScript</option>
+          <option value="Go">Go</option>
+          <option value="Rust">Rust</option>
+          <option value="Java">Java</option>
+          <option value="Kotlin">Kotlin</option>
+          <option value="Ruby">Ruby</option>
+          <option value="C#">C#</option>
+          <option value="C++">C++</option>
+          <option value="Swift">Swift</option>
+        </select>
+      </div>
+      <div id="calc-result">
+        <div class="score-big" id="calc-final-score">–</div>
+        <div class="score-breakdown" id="calc-breakdown"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FILTER RULES -->
+  <section id="filters">
+    <h2><span class="section-num">05</span>Filter Rules Catalog</h2>
+    <p class="subtitle">All rules in <code>app/analyzer/filter_rules.py · should_skip(path, size)</code>. Returns <code>True</code> → file is excluded.</p>
+
+    <div class="accordion">
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)">
+          <span>📏 Size Rules</span>
+          <span class="acc-icon">▼</span>
+        </div>
+        <div class="acc-body">
+          <div class="table-wrap">
+            <table>
+              <tr><th>Condition</th><th>Action</th></tr>
+              <tr><td><code>size == 0</code></td><td>Skip (empty file)</td></tr>
+              <tr><td><code>size > 100,000</code> (100 KB)</td><td>Skip (too large to include in context)</td></tr>
+              <tr><td><code>size is None</code></td><td>Allow (size unknown, let through)</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)">
+          <span>🔒 Exact Lock &amp; OS Files</span>
+          <span class="acc-icon">▼</span>
+        </div>
+        <div class="acc-body">
+          <div class="tag-list">
+            <span class="tag">package-lock.json</span><span class="tag">yarn.lock</span><span class="tag">pnpm-lock.yaml</span>
+            <span class="tag">Pipfile.lock</span><span class="tag">poetry.lock</span><span class="tag">Gemfile.lock</span>
+            <span class="tag">composer.lock</span><span class="tag">Cargo.lock</span><span class="tag">go.sum</span>
+            <span class="tag">shrinkwrap.json</span><span class="tag">packages.lock.json</span>
+            <span class="tag">.DS_Store</span><span class="tag">Thumbs.db</span><span class="tag">desktop.ini</span>
+            <span class="tag">*~ (editor backup)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)">
+          <span>📁 Directory Prefixes (always skipped)</span>
+          <span class="acc-icon">▼</span>
+        </div>
+        <div class="acc-body">
+          <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">Matched as path prefix or any <code>/prefix</code> anywhere in the path (case-insensitive).</p>
+          <div class="tag-list">
+            <span class="tag">node_modules/</span><span class="tag">vendor/</span><span class="tag">.venv/</span><span class="tag">venv/</span>
+            <span class="tag">__pycache__/</span><span class="tag">.tox/</span><span class="tag">bower_components/</span>
+            <span class="tag">jspm_packages/</span><span class="tag">.pnp/</span><span class="tag">dist/</span>
+            <span class="tag">build/</span><span class="tag">out/</span><span class="tag">.next/</span><span class="tag">target/</span>
+            <span class="tag">_build/</span><span class="tag">.output/</span><span class="tag">.idea/</span>
+            <span class="tag">.vscode/</span><span class="tag">.vs/</span><span class="tag">.cache/</span>
+            <span class="tag">.pytest_cache/</span><span class="tag">.mypy_cache/</span><span class="tag">.ruff_cache/</span>
+            <span class="tag">.eslintcache</span><span class="tag">coverage/</span><span class="tag">.nyc_output/</span>
+            <span class="tag">htmlcov/</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)">
+          <span>🖼 Extensions (by category)</span>
+          <span class="acc-icon">▼</span>
+        </div>
+        <div class="acc-body">
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:8px 0 6px">Images</h4>
+          <div class="tag-list"><span class="tag">.png</span><span class="tag">.jpg</span><span class="tag">.jpeg</span><span class="tag">.gif</span><span class="tag">.ico</span><span class="tag">.svg</span><span class="tag">.webp</span><span class="tag">.bmp</span><span class="tag">.tiff</span></div>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Fonts</h4>
+          <div class="tag-list"><span class="tag">.woff</span><span class="tag">.woff2</span><span class="tag">.ttf</span><span class="tag">.eot</span><span class="tag">.otf</span></div>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Archives</h4>
+          <div class="tag-list"><span class="tag">.zip</span><span class="tag">.tar</span><span class="tag">.gz</span><span class="tag">.bz2</span><span class="tag">.7z</span><span class="tag">.rar</span><span class="tag">.jar</span><span class="tag">.war</span></div>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Binaries / Compiled</h4>
+          <div class="tag-list"><span class="tag">.exe</span><span class="tag">.dll</span><span class="tag">.so</span><span class="tag">.dylib</span><span class="tag">.o</span><span class="tag">.a</span><span class="tag">.pyc</span><span class="tag">.pyo</span><span class="tag">.class</span><span class="tag">.wasm</span></div>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Documents</h4>
+          <div class="tag-list"><span class="tag">.pdf</span><span class="tag">.doc</span><span class="tag">.docx</span><span class="tag">.xls</span><span class="tag">.xlsx</span></div>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Media</h4>
+          <div class="tag-list"><span class="tag">.mp3</span><span class="tag">.mp4</span><span class="tag">.wav</span><span class="tag">.avi</span><span class="tag">.mov</span><span class="tag">.flv</span></div>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Data &amp; Source Maps</h4>
+          <div class="tag-list"><span class="tag">.sqlite</span><span class="tag">.db</span><span class="tag">.dat</span><span class="tag">.map</span></div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)">
+          <span>🔧 Suffixes &amp; Patterns</span>
+          <span class="acc-icon">▼</span>
+        </div>
+        <div class="acc-body">
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 6px">Minified / Bundled Suffixes</h4>
+          <div class="tag-list">
+            <span class="tag">.min.js</span><span class="tag">.min.css</span><span class="tag">.bundle.js</span>
+            <span class="tag">.chunk.js</span><span class="tag">.pb.go</span><span class="tag">.g.dart</span>
+            <span class="tag">.freezed.dart</span><span class="tag">.swp</span><span class="tag">.swo</span>
+          </div>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Generated Pattern</h4>
+          <div class="tag-list"><span class="tag">.generated.</span></div>
+          <p style="font-size:12px;color:var(--muted);margin-top:8px;">Any filename containing <code>.generated.</code> is skipped (e.g. <code>schema.generated.ts</code>).</p>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Post-Fetch: Minification Detection (<code>is_minified()</code>)</h4>
+          <p style="font-size:13px;color:var(--muted)">After fetching file content: if the file has <strong>&lt;5 lines</strong> AND any line is <strong>&gt;500 characters</strong>, the content is discarded as minified.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 6. GITHUB CLIENT -->
+  <section id="github-client">
+    <h2><span class="section-num">06</span>GitHub Client</h2>
+    <p class="subtitle">All API calls in <code>app/github/client.py</code> using async <code>httpx</code>. Base URL: <code>https://api.github.com</code>.</p>
+
+    <div class="card-grid" style="grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
+      <div class="mini-card"><div class="label">Timeout</div><div class="value">15.0s</div></div>
+      <div class="mini-card"><div class="label">Max Retries</div><div class="value">2 (3 total)</div></div>
+      <div class="mini-card"><div class="label">Semaphore</div><div class="value">5 parallel</div></div>
+    </div>
+
+    <h3>Public Methods</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Method</th><th>HTTP</th><th>Endpoint</th><th>Returns</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>get_repo_metadata(owner, repo)</code></td>
+            <td><span class="method-get">GET</span></td>
+            <td><code>/repos/{owner}/{repo}</code></td>
+            <td><code>RepoMetadata</code></td>
+          </tr>
+          <tr>
+            <td><code>get_tree(owner, repo, branch)</code></td>
+            <td><span class="method-get">GET</span></td>
+            <td><code>/repos/{owner}/{repo}/git/trees/{branch}?recursive=1</code></td>
+            <td><code>tuple[list[TreeEntry], bool]</code> (is_truncated)</td>
+          </tr>
+          <tr>
+            <td><code>get_tree_non_recursive(owner, repo, sha)</code></td>
+            <td><span class="method-get">GET</span></td>
+            <td><code>/repos/{owner}/{repo}/git/trees/{sha}</code></td>
+            <td><code>list[TreeEntry]</code></td>
+          </tr>
+          <tr>
+            <td><code>get_file_content(owner, repo, path, ref)</code></td>
+            <td><span class="method-get">GET</span></td>
+            <td><code>/repos/{owner}/{repo}/contents/{path}?ref={ref}</code></td>
+            <td><code>str | None</code> (decoded UTF-8)</td>
+          </tr>
+          <tr>
+            <td><code>fetch_files_parallel(owner, repo, branch, entries)</code></td>
+            <td><span class="method-get">GET</span></td>
+            <td><em>calls get_file_content for each entry</em></td>
+            <td><code>list[tuple[TreeEntry, str | None]]</code></td>
+          </tr>
+          <tr>
+            <td><code>fetch_selective_tree(owner, repo, branch)</code></td>
+            <td><span class="method-get">GET</span></td>
+            <td><em>root tree + key dir expansions</em></td>
+            <td><code>list[TreeEntry]</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Retry Logic</h3>
+    <div class="retry-diagram">
+      <div class="retry-step">
+        <div class="retry-box try">Attempt 0</div>
+        <div class="retry-label">first try</div>
+      </div>
+      <div class="retry-arrow">→</div>
+      <div class="retry-step">
+        <div class="retry-box fail">Network/5xx</div>
+        <div class="retry-label">error</div>
+      </div>
+      <div class="retry-arrow">→</div>
+      <div class="retry-step">
+        <div class="retry-box wait">wait 1s</div>
+        <div class="retry-label">2⁰ backoff</div>
+      </div>
+      <div class="retry-arrow">→</div>
+      <div class="retry-step">
+        <div class="retry-box try">Attempt 1</div>
+        <div class="retry-label">retry</div>
+      </div>
+      <div class="retry-arrow">→</div>
+      <div class="retry-step">
+        <div class="retry-box fail">Network/5xx</div>
+        <div class="retry-label">error</div>
+      </div>
+      <div class="retry-arrow">→</div>
+      <div class="retry-step">
+        <div class="retry-box wait">wait 2s</div>
+        <div class="retry-label">2¹ backoff</div>
+      </div>
+      <div class="retry-arrow">→</div>
+      <div class="retry-step">
+        <div class="retry-box try">Attempt 2</div>
+        <div class="retry-label">final try</div>
+      </div>
+      <div class="retry-arrow">→</div>
+      <div class="retry-step">
+        <div class="retry-box fail">Network/5xx</div>
+        <div class="retry-label">error</div>
+      </div>
+      <div class="retry-arrow">→</div>
+      <div class="retry-step">
+        <div class="retry-box raise">raise GitHubAPIError</div>
+        <div class="retry-label">→ HTTP 502</div>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--muted)">Note: 404 and 403 errors are <strong>not</strong> retried — they raise immediately. Only network errors and 5xx responses trigger retries.</p>
+
+    <h3>Error Hierarchy</h3>
+    <div class="error-tree">
+      <div class="et-root">SummarizerError (base)</div>
+      <div style="margin-left:20px">
+        <div>├─ <span class="et-node">InvalidURLError</span> <span class="et-400">→ HTTP 400</span></div>
+        <div>├─ <span class="et-node">RepoNotFoundError</span> <span class="et-404">→ HTTP 404</span></div>
+        <div>├─ <span class="et-node">RateLimitError</span> <span class="et-429">→ HTTP 429</span></div>
+        <div>├─ <span class="et-node">GitHubAPIError</span> <span class="et-502">→ HTTP 502</span></div>
+        <div>├─ <span class="et-node">LLMError</span> <span class="et-502">→ HTTP 502</span></div>
+        <div style="margin-left:20px">└─ <span class="et-node">LLMParseError</span> <span class="et-502">→ HTTP 502</span></div>
+        <div>└─ <span class="et-node">ConfigurationError</span> <span class="et-500">→ HTTP 500</span></div>
+      </div>
+      <div><span class="et-node">asyncio.TimeoutError</span> <span class="et-504">→ HTTP 504</span> <span style="color:var(--muted)">(caught in main.py, not a SummarizerError)</span></div>
+    </div>
+  </section>
+
+  <!-- 7. LLM PARSING -->
+  <section id="llm-parsing">
+    <h2><span class="section-num">07</span>LLM Response Parsing</h2>
+    <p class="subtitle">Multi-strategy cascade in <code>app/llm/client.py · _parse_json()</code> with one automatic retry on total failure.</p>
+
+    <div class="parse-cascade">
+      <div class="pc-row">
+        <div class="pc-box input">raw LLM text</div>
+      </div>
+      <div class="pc-connector"></div>
+      <div class="pc-row" style="gap:8px;align-items:center">
+        <div class="pc-box strategy">Strategy 1 — json.loads(raw)</div>
+        <div style="color:var(--green);font-size:13px;padding-left:8px;">✓ return parsed dict</div>
+      </div>
+      <div class="pc-connector" style="margin-left:70px;background:var(--red)"></div>
+      <div style="margin-left:20px;font-size:11px;color:var(--red);font-family:var(--mono);">json.JSONDecodeError</div>
+      <div class="pc-connector"></div>
+      <div class="pc-row" style="gap:8px;align-items:center">
+        <div class="pc-box strategy">Strategy 2 — strip ``` fences → json.loads()</div>
+        <div style="color:var(--green);font-size:13px;padding-left:8px;">✓ return parsed dict</div>
+      </div>
+      <div class="pc-connector" style="margin-left:70px;background:var(--red)"></div>
+      <div style="margin-left:20px;font-size:11px;color:var(--red);font-family:var(--mono);">json.JSONDecodeError</div>
+      <div class="pc-connector"></div>
+      <div class="pc-row" style="gap:8px;align-items:center">
+        <div class="pc-box strategy">Strategy 3 — regex extract <code>\{.*\}</code> → json.loads()</div>
+        <div style="color:var(--green);font-size:13px;padding-left:8px;">✓ return parsed dict</div>
+      </div>
+      <div class="pc-connector" style="margin-left:70px;background:var(--red)"></div>
+      <div style="margin-left:20px;font-size:11px;color:var(--red);font-family:var(--mono);">json.JSONDecodeError</div>
+      <div class="pc-connector"></div>
+      <div class="pc-row">
+        <div class="pc-box retry">raise LLMParseError → append raw + RETRY_MESSAGE → call LLM again</div>
+      </div>
+      <div class="pc-connector"></div>
+      <div class="pc-row" style="gap:8px;align-items:center">
+        <div class="pc-box strategy">Repeat strategies 1–3 on second response</div>
+        <div style="color:var(--green);font-size:13px;padding-left:8px;">✓ return parsed dict</div>
+      </div>
+      <div class="pc-connector" style="margin-left:70px;background:var(--red)"></div>
+      <div style="margin-left:20px;font-size:11px;color:var(--red);font-family:var(--mono);">still fails</div>
+      <div class="pc-connector"></div>
+      <div class="pc-row">
+        <div class="pc-box raise">raise LLMParseError → HTTP 502</div>
+      </div>
+    </div>
+
+    <h3>Field Normalization Aliases</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">After parsing JSON, <code>_normalize()</code> remaps non-standard field names to the expected schema.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Expected Field</th><th>Accepted Aliases (tried in order)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>summary</code></td><td><code>description</code>, <code>overview</code>, <code>about</code></td></tr>
+          <tr><td><code>technologies</code></td><td><code>tech</code>, <code>stack</code>, <code>tech_stack</code>, <code>technology</code>, <code>frameworks</code></td></tr>
+          <tr><td><code>structure</code></td><td><code>project_structure</code>, <code>organization</code>, <code>layout</code>, <code>architecture</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-top:12px;">If <code>technologies</code> is a string, it is split on commas. All three fields are required; missing fields raise <code>LLMParseError</code>.</p>
+  </section>
+
+  <!-- 8. CONFIGURATION -->
+  <section id="config">
+    <h2><span class="section-num">08</span>Configuration Reference</h2>
+    <p class="subtitle">All settings via <code>app/config.py</code> using pydantic-settings. Loaded from environment / <code>.env</code> file.</p>
+
+    <div class="filter-row">
+      <input type="text" id="config-filter" placeholder="Filter settings…" oninput="filterConfig()" />
+    </div>
+
+    <div class="table-wrap">
+      <table id="config-table">
+        <thead>
+          <tr><th>Env Variable</th><th>Type</th><th>Default</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr data-search="nebius_api_key llm key auth">
+            <td><code>NEBIUS_API_KEY</code></td><td>str | None</td><td>—</td><td>Nebius AI Studio API key. Takes priority over OpenAI key for base URL resolution.</td>
+          </tr>
+          <tr data-search="openai_api_key llm key auth">
+            <td><code>OPENAI_API_KEY</code></td><td>str | None</td><td>—</td><td>OpenAI API key. Used if NEBIUS_API_KEY is not set.</td>
+          </tr>
+          <tr data-search="llm_api_base_url endpoint url base">
+            <td><code>LLM_API_BASE_URL</code></td><td>str | None</td><td>auto</td><td>Override the LLM API base URL. Auto-resolved: Nebius → <code>https://api.studio.nebius.ai/v1</code>, OpenAI → <code>https://api.openai.com/v1</code></td>
+          </tr>
+          <tr data-search="llm_model model name meta llama">
+            <td><code>LLM_MODEL</code></td><td>str</td><td><code>meta-llama/Llama-3.3-70B-Instruct</code></td><td>Model ID passed to the chat completions API.</td>
+          </tr>
+          <tr data-search="llm_temperature temperature sampling">
+            <td><code>LLM_TEMPERATURE</code></td><td>float</td><td>0.2</td><td>Sampling temperature for LLM responses. Lower = more deterministic.</td>
+          </tr>
+          <tr data-search="llm_max_tokens response tokens output">
+            <td><code>LLM_MAX_TOKENS</code></td><td>int</td><td>2000</td><td>Maximum tokens in LLM response (not context — this is output length).</td>
+          </tr>
+          <tr data-search="github_token auth rate limit api">
+            <td><code>GITHUB_TOKEN</code></td><td>str | None</td><td>—</td><td>GitHub Personal Access Token. Optional but strongly recommended to avoid 60 req/hr rate limit.</td>
+          </tr>
+          <tr data-search="max_context_tokens context budget tokens">
+            <td><code>MAX_CONTEXT_TOKENS</code></td><td>int</td><td>12000</td><td>Total token budget for context assembly. Waterfall phases share this budget.</td>
+          </tr>
+          <tr data-search="max_file_size_bytes file size limit filter">
+            <td><code>MAX_FILE_SIZE_BYTES</code></td><td>int</td><td>100000</td><td>Hard file size limit (100 KB). Files larger than this are skipped by filter_rules.</td>
+          </tr>
+          <tr data-search="max_files_to_fetch files parallel phase 2">
+            <td><code>MAX_FILES_TO_FETCH</code></td><td>int</td><td>15</td><td>Maximum number of files fetched in Phase 2 (scored file fill). Prevents too many API calls.</td>
+          </tr>
+          <tr data-search="request_timeout timeout server">
+            <td><code>REQUEST_TIMEOUT</code></td><td>int</td><td>60</td><td>End-to-end request timeout in seconds. Exceeded → HTTP 504.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 9. DIRECTORY STRUCTURE -->
+  <section id="directory">
+    <h2><span class="section-num">09</span>Directory Structure</h2>
+    <p class="subtitle">Full project layout with descriptions. Hover any file for more detail.</p>
+
+    <div class="dir-tree">
+      <div><span class="dt-dir">git-repo-summary/</span></div>
+      <div style="margin-left:20px"><span class="dt-indent">├─ </span><span class="dt-dir">app/</span><span class="dt-desc">Main application package</span></div>
+      <div style="margin-left:40px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">main.py<span class="tooltip-text">FastAPI app, /summarize endpoint, error handlers, timeout wrapper</span></span></div>
+      <div style="margin-left:40px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">config.py<span class="tooltip-text">pydantic-settings: all env vars, effective_api_key/effective_base_url properties</span></span></div>
+      <div style="margin-left:40px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">models.py<span class="tooltip-text">SummarizeRequest, SummarizeResponse, ErrorResponse, custom exceptions</span></span></div>
+      <div style="margin-left:40px"><span class="dt-indent">├─ </span><span class="dt-dir">github/</span></div>
+      <div style="margin-left:60px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">url_parser.py<span class="tooltip-text">Validates URL, extracts (owner, repo) → RepoIdentifier or raises InvalidURLError</span></span></div>
+      <div style="margin-left:60px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">client.py<span class="tooltip-text">Async httpx client: get_repo_metadata, get_tree, get_file_content, fetch_files_parallel, fetch_selective_tree</span></span></div>
+      <div style="margin-left:60px"><span class="dt-indent">└─ </span><span class="dt-file tooltip-trigger">models.py<span class="tooltip-text">TreeEntry(path, type, size, sha) and RepoMetadata dataclasses</span></span></div>
+      <div style="margin-left:40px"><span class="dt-indent">├─ </span><span class="dt-dir">analyzer/</span></div>
+      <div style="margin-left:60px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">filter_rules.py<span class="tooltip-text">should_skip(path, size) — hard exclusion: dependency dirs, binaries, lock files, >100KB</span></span></div>
+      <div style="margin-left:60px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">file_scorer.py<span class="tooltip-text">score_file(path, size, repo_language) → 0–100, based on file category + depth + size</span></span></div>
+      <div style="margin-left:60px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">tree_renderer.py<span class="tooltip-text">render_tree(entries) → human-readable tree string with depth/count collapsing</span></span></div>
+      <div style="margin-left:60px"><span class="dt-indent">└─ </span><span class="dt-file tooltip-trigger">context_builder.py<span class="tooltip-text">build_context() — adaptive waterfall: metadata → tree → README → manifest → scored files</span></span></div>
+      <div style="margin-left:40px"><span class="dt-indent">└─ </span><span class="dt-dir">llm/</span></div>
+      <div style="margin-left:60px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">client.py<span class="tooltip-text">generate_summary(): POST to OpenAI-compatible API, multi-strategy JSON parsing + retry</span></span></div>
+      <div style="margin-left:60px"><span class="dt-indent">└─ </span><span class="dt-file tooltip-trigger">prompts.py<span class="tooltip-text">SYSTEM_PROMPT (strict JSON schema) + build_user_prompt() template + RETRY_MESSAGE</span></span></div>
+      <div style="margin-left:20px"><span class="dt-indent">├─ </span><span class="dt-dir">tests/</span><span class="dt-desc">pytest test suite</span></div>
+      <div style="margin-left:40px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">test_url_parser.py<span class="tooltip-text">Unit tests for URL validation and parsing edge cases</span></span></div>
+      <div style="margin-left:40px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">test_filter_rules.py<span class="tooltip-text">Tests for should_skip() and is_minified() rules</span></span></div>
+      <div style="margin-left:40px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">test_file_scorer.py<span class="tooltip-text">Tests for scoring logic across all file categories</span></span></div>
+      <div style="margin-left:40px"><span class="dt-indent">└─ </span><span class="dt-file tooltip-trigger">test_integration.py<span class="tooltip-text">End-to-end tests with mocked GitHub/LLM responses</span></span></div>
+      <div style="margin-left:20px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">requirements.txt<span class="tooltip-text">fastapi, uvicorn, httpx, pydantic-settings, python-dotenv</span></span></div>
+      <div style="margin-left:20px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">.env.example<span class="tooltip-text">Template for environment variables — copy to .env and fill in API keys</span></span></div>
+      <div style="margin-left:20px"><span class="dt-indent">├─ </span><span class="dt-file tooltip-trigger">CLAUDE.md<span class="tooltip-text">Claude Code instructions: commands, architecture, implementation notes</span></span></div>
+      <div style="margin-left:20px"><span class="dt-indent">└─ </span><span class="dt-file">explainer.html<span class="dt-desc">← you are here</span></span></div>
+    </div>
+
+    <div style="margin-top:24px;padding:16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;">
+      <strong>Quick commands:</strong>
+      <pre style="margin:8px 0 0;background:transparent;border:none;padding:0;font-size:12px;"><span style="color:var(--green)"># Run server</span>
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+<span style="color:var(--green)"># Test it</span>
+curl -X POST http://localhost:8000/summarize \
+  -H 'Content-Type: application/json' \
+  -d '{"repo_url":"https://github.com/fastapi/fastapi"}'
+
+<span style="color:var(--green)"># Run tests</span>
+pytest -v</pre>
+    </div>
+  </section>
+
+</div><!-- /main -->
+
+<script>
+// ── SIDEBAR ─────────────────────────────────────────────────────────────────
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// Close sidebar on nav link click (mobile)
+document.querySelectorAll('#sidebar nav a').forEach(a => {
+  a.addEventListener('click', () => {
+    if (window.innerWidth <= 800) {
+      document.getElementById('sidebar').classList.remove('open');
+    }
+  });
+});
+
+// Active nav highlighting
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('#sidebar nav a').forEach(a => a.classList.remove('active'));
+      const id = e.target.id;
+      const link = document.querySelector(`#sidebar nav a[href="#${id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, { threshold: 0.2, rootMargin: '-10% 0px -60% 0px' });
+
+document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+
+// ── PIPELINE STEPS ───────────────────────────────────────────────────────────
+function toggleStep(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+// ── ACCORDION ────────────────────────────────────────────────────────────────
+function toggleAcc(header) {
+  header.parentElement.classList.toggle('open');
+}
+
+// ── WATERFALL BARS ───────────────────────────────────────────────────────────
+function animateBars() {
+  document.querySelectorAll('.wf-bar').forEach(bar => {
+    const target = parseFloat(bar.dataset.target);
+    setTimeout(() => {
+      bar.style.width = target + '%';
+    }, 200);
+  });
+}
+
+// Animate when section enters viewport
+const wfSection = document.getElementById('waterfall');
+const wfObserver = new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting) {
+    animateBars();
+    wfObserver.disconnect();
+  }
+}, { threshold: 0.3 });
+wfObserver.observe(wfSection);
+
+// ── SCORE CALCULATOR ──────────────────────────────────────────────────────────
+const LANG_EXT = {
+  Python: '.py', TypeScript: '.ts', JavaScript: '.js', Go: '.go',
+  Rust: '.rs', Java: '.java', Kotlin: '.kt', Ruby: '.rb',
+  'C#': '.cs', 'C++': '.cpp', Swift: '.swift'
+};
+
+const SOURCE_DIRS = new Set(['src','lib','app','pkg','cmd','internal','core']);
+const TEST_DIRS = new Set(['tests','test','spec','__tests__']);
+const CODE_EXTS = new Set(['.py','.ts','.js','.tsx','.jsx','.go','.rs','.java','.kt','.rb','.php','.cs','.cpp','.c','.h','.swift','.scala','.ex','.exs','.hs','.ml','.clj']);
+
+function getExt(name) {
+  const dot = name.lastIndexOf('.');
+  return dot !== -1 ? name.slice(dot).toLowerCase() : '';
+}
+
+function isTestFile(path) {
+  const parts = path.toLowerCase().split('/');
+  const name = parts[parts.length - 1];
+  if (parts.slice(0,-1).some(d => TEST_DIRS.has(d))) return true;
+  if (name.startsWith('test_') || name.endsWith('_test.py') || name.endsWith('_test.go')) return true;
+  const ext = getExt(name);
+  const stem = ext ? name.slice(0, -ext.length) : name;
+  if (stem.endsWith('.spec') || stem.endsWith('.test')) return true;
+  return false;
+}
+
+function baseScore(path) {
+  const parts = path.split('/');
+  const name = parts[parts.length - 1];
+  const lower = name.toLowerCase();
+  const atRoot = parts.length === 1;
+  const ext = getExt(name);
+
+  const readmeNames = new Set(['readme.md','readme.rst','readme.txt','readme']);
+  if (readmeNames.has(lower)) return [100, 'P0 — README'];
+
+  const manifestsRoot = new Set(['package.json','pyproject.toml','cargo.toml','go.mod','pom.xml','build.gradle','build.gradle.kts','gemfile','composer.json','setup.py','setup.cfg','cmakelists.txt']);
+  if (manifestsRoot.has(lower) && (atRoot || parts.length === 2)) return [90, 'P1 — Root manifest'];
+
+  if (['dockerfile','docker-compose.yml','docker-compose.yaml'].includes(lower)) return [85, 'P1 — Containerization'];
+  if (['lerna.json','pnpm-workspace.yaml','turbo.json'].includes(lower)) return [85, 'P1 — Monorepo config'];
+  if (lower === 'package.json' && parts.length >= 3 && ['packages','apps'].includes(parts[parts.length-3])) return [80, 'P2 — Sub-package manifest'];
+
+  const entryPoints = new Set(['main.py','app.py','server.py','index.ts','index.js','main.go','main.rs','lib.rs','app.tsx','app.jsx','manage.py']);
+  if (entryPoints.has(lower)) return [80, 'P2 — Entry point'];
+
+  if (path.startsWith('.github/workflows/') && (path.endsWith('.yml') || path.endsWith('.yaml'))) return [75, 'P2 — CI/CD config'];
+
+  const buildConfigs = new Set(['makefile','taskfile.yml','justfile','tsconfig.json','.eslintrc','.eslintrc.js','.eslintrc.json']);
+  const buildSuffixes = ['webpack.config.js','webpack.config.ts','vite.config.js','vite.config.ts','tailwind.config.js','tailwind.config.ts','next.config.js','next.config.ts'];
+  if (buildConfigs.has(lower) || buildSuffixes.includes(lower)) return [70, 'P2 — Build/tooling config'];
+
+  const projectDocs = new Set(['contributing.md','changelog.md','architecture.md','api.md']);
+  if (projectDocs.has(lower)) return [65, 'P3 — Project docs'];
+  if (['.env.example','.env.sample'].includes(lower)) return [65, 'P3 — Config example'];
+
+  if (isTestFile(path)) return [25, 'P5 — Test file'];
+
+  const firstDir = parts.length > 1 ? parts[0].toLowerCase() : '';
+  if (SOURCE_DIRS.has(firstDir) && CODE_EXTS.has(ext)) return [55, 'P4 — Source in core dir'];
+  if (CODE_EXTS.has(ext)) return [45, 'P4 — Source file'];
+
+  const miscCfg = new Set(['.toml','.yaml','.yml','.json','.xml','.ini','.cfg']);
+  if (miscCfg.has(ext)) return [20, 'P5 — Misc config'];
+
+  return [10, 'P6 — Everything else'];
+}
+
+function calcScore() {
+  const path = document.getElementById('calc-path').value.trim();
+  const size = parseInt(document.getElementById('calc-size').value) || 0;
+  const lang = document.getElementById('calc-lang').value;
+
+  if (!path) { document.getElementById('calc-result').style.display = 'none'; return; }
+
+  const [base, category] = baseScore(path);
+  const depth = (path.match(/\//g) || []).length;
+  const depthMod = -3 * depth;
+
+  let sizeMod = 0;
+  if (base < 90 && size > 10000) {
+    sizeMod = -1 * Math.floor((size - 10000) / 1000);
+    sizeMod = Math.max(sizeMod, -20);
+  }
+
+  const parts = path.split('/');
+  const name = parts[parts.length-1];
+  let langMod = 0;
+  let langNote = '';
+  if (lang && LANG_EXT[lang]) {
+    if (getExt(name) === LANG_EXT[lang]) {
+      langMod = 5;
+      langNote = lang;
+    }
+  }
+
+  const raw = base + depthMod + sizeMod + langMod;
+  const final = Math.max(raw, 5);
+
+  document.getElementById('calc-result').style.display = 'block';
+  const scoreEl = document.getElementById('calc-final-score');
+  scoreEl.textContent = final;
+  scoreEl.style.color = final >= 80 ? '#ffd700' : final >= 55 ? '#58a6ff' : final >= 25 ? '#3fb950' : '#8b949e';
+
+  let rows = `
+    <div class="row"><span>${category}</span><span class="pos">+${base}</span></div>
+    <div class="row"><span>Depth penalty (${depth} levels × -3)</span><span class="${depthMod < 0 ? 'neg' : 'pos'}">${depthMod}</span></div>`;
+  if (sizeMod !== 0) {
+    rows += `<div class="row"><span>Size penalty (${(size/1000).toFixed(1)} KB, over 10KB)</span><span class="neg">${sizeMod}</span></div>`;
+  }
+  if (langMod) {
+    rows += `<div class="row"><span>Language bonus (${langNote})</span><span class="pos">+${langMod}</span></div>`;
+  }
+  if (raw < 5) {
+    rows += `<div class="row"><span>Floor applied</span><span class="pos">floor → 5</span></div>`;
+  }
+  rows += `<div class="row" style="font-weight:700;color:var(--text)"><span>Final score</span><span>${final}</span></div>`;
+
+  document.getElementById('calc-breakdown').innerHTML = rows;
+}
+
+// Initial calculation
+calcScore();
+
+// ── CONFIG FILTER ─────────────────────────────────────────────────────────────
+function filterConfig() {
+  const q = document.getElementById('config-filter').value.toLowerCase();
+  document.querySelectorAll('#config-table tbody tr').forEach(row => {
+    const text = (row.textContent + ' ' + (row.dataset.search || '')).toLowerCase();
+    row.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+// ── MODULE INFO ───────────────────────────────────────────────────────────────
+function showModuleInfo(name) {
+  // Could expand to show details — SVG tooltips already handle hover
+}
+</script>
+</body>
+</html>
